@@ -15,6 +15,7 @@ const EMPTY = {
   official_number: "",
   call_sign: "",
   gross_tonnage: "",
+  bhp: "",
   kilo_watt: "",
   ship_type: "",
   ship_flag: "",
@@ -55,6 +56,7 @@ function applyVesselToForm(v) {
     official_number: v.official_number ?? "",
     call_sign: v.call_sign ?? "",
     gross_tonnage: v.gross_tonnage != null ? String(v.gross_tonnage) : "",
+    bhp: v.bhp != null ? String(v.bhp) : "",
     kilo_watt: v.kilo_watt != null ? String(v.kilo_watt) : "",
     ship_type: v.ship_type ?? "",
     ship_flag: v.ship_flag ?? "",
@@ -261,8 +263,18 @@ export default function VesselForm() {
               <input className="form-control" required value={form.call_sign} onChange={(e) => setField("call_sign", e.target.value)} />
             </div>
             <div className="vessel-field">
-              <label>Gross Tonnage<span className="req">*</span></label>
+              <label>Gross Tonnage (GRT)<span className="req">*</span></label>
               <input className="form-control" required value={form.gross_tonnage} onChange={(e) => setField("gross_tonnage", e.target.value)} />
+            </div>
+            <div className="vessel-field">
+              <label>BHP{isEdit ? "" : <span className="req">*</span>}</label>
+              <input
+                className="form-control"
+                required={!isEdit}
+                value={form.bhp}
+                onChange={(e) => setField("bhp", e.target.value)}
+                placeholder={isEdit ? "Vessel BHP (checklist / sea service letter)" : ""}
+              />
             </div>
             <div className="vessel-field">
               <label>Kilo Watt<span className="req">*</span></label>

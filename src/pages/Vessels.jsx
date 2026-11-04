@@ -14,6 +14,7 @@ const VESSEL_LIST_COL_WIDTHS = [
   "4.5rem",
   "4.25rem",
   "3.75rem",
+  "3.75rem", /* BHP */
   "3.75rem",
   "5.5rem",
   "4.5rem",
@@ -201,6 +202,7 @@ export default function Vessels() {
                     <th className="font-semibold uppercase tracking-wider">Official No.</th>
                     <th className="font-semibold uppercase tracking-wider">Call Sign</th>
                     <th className="font-semibold uppercase tracking-wider">Gross Tonnage</th>
+                    <th className="font-semibold uppercase tracking-wider">BHP</th>
                     <th className="font-semibold uppercase tracking-wider">Kilo Watt</th>
                     <th className="font-semibold uppercase tracking-wider">Ship Type</th>
                     <th className="font-semibold uppercase tracking-wider">Ship Flag</th>
@@ -236,6 +238,9 @@ export default function Vessels() {
                       </td>
                       <td className="cell-compact" style={{ color: "var(--text-primary)" }} title={vessel.gross_tonnage != null && String(vessel.gross_tonnage).trim() !== "" ? String(vessel.gross_tonnage) : undefined}>
                         {cell(vessel.gross_tonnage)}
+                      </td>
+                      <td className="cell-compact" style={{ color: "var(--text-primary)" }} title={vessel.bhp != null && String(vessel.bhp).trim() !== "" ? String(vessel.bhp) : undefined}>
+                        {cell(vessel.bhp)}
                       </td>
                       <td className="cell-compact" style={{ color: "var(--text-primary)" }} title={vessel.kilo_watt != null && String(vessel.kilo_watt).trim() !== "" ? String(vessel.kilo_watt) : undefined}>
                         {cell(vessel.kilo_watt)}
