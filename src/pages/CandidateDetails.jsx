@@ -1412,6 +1412,14 @@ const CandidateDetails = () => {
       a.remove();
       URL.revokeObjectURL(u);
       setAramcoPkgOpen(false);
+      const omittedRows = Number(r.headers.get("X-Aramco-Page4-Omitted-Rows") || 0);
+      if (omittedRows > 0) {
+        const totalRows = Number(r.headers.get("X-Aramco-Page4-Total-Rows") || 0);
+        alert(
+          `Page 4 (Work Experience) has room for ${totalRows - omittedRows} rows. ` +
+            `${omittedRows} of ${totalRows} sea-service rows (the oldest) are not shown in the package.`,
+        );
+      }
     } catch (e) {
       alert(e?.message || "Download failed");
     } finally {
