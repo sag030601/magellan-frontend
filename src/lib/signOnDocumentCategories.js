@@ -6,6 +6,7 @@ export const SIGN_ON_DOCUMENT_CATEGORIES = Object.freeze([
   { key: "dg_signon_form_1", label: "DG Signon Form 1" },
   { key: "contract_c", label: "Contract/SEA" },
   { key: "cos", label: "COS" },
+  { key: "pre_joining_briefing", label: "Pre-Joining Briefing to Seafarer" },
   { key: "others", label: "Others" },
 ]);
 

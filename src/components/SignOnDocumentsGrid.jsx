@@ -55,7 +55,7 @@ function SavedDocumentRow({ doc, onDelete, onReplace, disabled, typeLabel }) {
 }
 
 /**
- * Seven fixed Sign-on document categories laid out like the Proposal upload grid.
+ * Fixed Sign-on document categories laid out like the Proposal upload grid.
  * Saved documents are grouped by `category_key`; rows without one (legacy lookup types)
  * are listed under "Other existing documents" so they stay visible.
  */

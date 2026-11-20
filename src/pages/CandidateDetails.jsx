@@ -175,6 +175,7 @@ const SIGNON_RECORD_DOC_FIELDS = [
   { key: "dg_sign_on_record_form1_file", label: "DG Sign On Record Form 1", icon: "fa-file-lines" },
   { key: "joining_confirmation_proof_email_file", label: "Joining Confirmation Proof/Email", icon: "fa-envelope-open-text" },
   { key: "seaman_book_stamp_signon_file", label: "Seaman Book Stamp (SignOnStamp)", icon: "fa-book" },
+  { key: "pre_joining_briefing_file", label: "Pre-Joining Briefing to Seafarer", icon: "fa-file-signature" },
 ];
 
 const SIGNON_RECORD_DOC_FORM_LABELS = [
@@ -188,6 +189,7 @@ const SIGNON_RECORD_DOC_FORM_LABELS = [
   { key: "dg_sign_on_record_form1_file", label: "DG Sign On Record Form 1" },
   { key: "joining_confirmation_proof_email_file", label: "Joining Confirmation Proof/Email" },
   { key: "seaman_book_stamp_signon_file", label: "Seaman Book Stamp (SignOnStamp)" },
+  { key: "pre_joining_briefing_file", label: "Pre-Joining Briefing to Seafarer" },
 ];
 
 function emptyPostSignOnRecordFilesState() {
