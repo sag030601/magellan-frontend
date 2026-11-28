@@ -228,6 +228,77 @@
   cursor: not-allowed;
 }
 
+.forms-proposal-picker-modal {
+  max-width: 640px;
+}
+.forms-proposal-picker-hint {
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.forms-proposal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
+}
+.forms-proposal-option {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.forms-proposal-option:hover:not(:disabled) {
+  border-color: var(--accent, #1f6feb);
+}
+.forms-proposal-option.is-selected {
+  border-color: var(--accent, #1f6feb);
+  box-shadow: 0 0 0 2px rgba(31, 111, 235, 0.2);
+  background: var(--bg-card);
+}
+.forms-proposal-option:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.forms-proposal-option-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+.forms-proposal-option-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.forms-proposal-empty {
+  padding: 18px 8px;
+  text-align: center;
+}
+.forms-proposal-error {
+  margin: 12px 0 0;
+  color: var(--danger, #c62828);
+  font-size: 13px;
+}
+.forms-proposal-loading {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
 .aramco-pkg-modal.modal-lg { max-width: 760px; }
 .aramco-pkg-note {
   font-size: 13px;

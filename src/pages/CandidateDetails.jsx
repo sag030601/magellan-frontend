@@ -557,6 +557,11 @@ const FORMS_CATALOG = {
   ],
 };
 
+/** Pre-Joining Forms that require an explicit Proposal selection before Preview/Download. */
+const PRE_JOINING_FORMS_REQUIRING_PROPOSAL = new Set(
+  (FORMS_CATALOG.pre_joining_seafarers || []).map((item) => item.key),
+);
+
 function resolveFormsCatalogItem(item, registryByKey) {
   const reg = registryByKey?.[item.key];
   const status = reg
@@ -835,6 +840,15 @@ const CandidateDetails = () => {
   const [aramcoPkgDocs, setAramcoPkgDocs] = useState([]);
   const [aramcoPkgSelected, setAramcoPkgSelected] = useState({});
   const [aramcoPkgLoading, setAramcoPkgLoading] = useState(false);
+  /** Pre-Joining Form proposal picker (Preview / Download). */
+  const [formsProposalPicker, setFormsProposalPicker] = useState({
+    open: false,
+    mode: null, // "preview" | "download"
+    item: null,
+    selectedId: null,
+    generating: false,
+    error: "",
+  });
   const exportMenuRef = useRef(null);
   const exportDropdownBtnRef = useRef(null);
   const exportDropdownMenuRef = useRef(null);
@@ -1264,9 +1278,14 @@ const CandidateDetails = () => {
     return plain ? plain[1].trim() : fallback;
   };
 
-  const fetchFormsPdfBlob = async (templateKey, { download } = {}) => {
+  const fetchFormsPdfBlob = async (templateKey, { download, proposalId } = {}) => {
     const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-    const qs = download ? "?download=1" : "";
+    const params = new URLSearchParams();
+    if (download) params.set("download", "1");
+    if (proposalId != null && String(proposalId).trim() !== "") {
+      params.set("proposalId", String(proposalId));
+    }
+    const qs = params.toString() ? `?${params.toString()}` : "";
     const r = await fetch(`${apiBase}/api/candidates/${id}/forms/${templateKey}${qs}`, {
       headers: authHeaders(),
     });
@@ -1295,40 +1314,104 @@ const CandidateDetails = () => {
     });
   };
 
-  const viewFormsDocument = async (item) => {
-    if (!item?.canPreview || exportBusy) return;
+  const closeFormsProposalPicker = () => {
+    if (formsProposalPicker.generating) return;
+    setFormsProposalPicker({
+      open: false,
+      mode: null,
+      item: null,
+      selectedId: null,
+      generating: false,
+      error: "",
+    });
+  };
+
+  const openFormsProposalPicker = (item, mode) => {
+    setFormsProposalPicker({
+      open: true,
+      mode,
+      item,
+      selectedId: null,
+      generating: false,
+      error: "",
+    });
+  };
+
+  const runFormsDocumentAction = async (item, { download, proposalId } = {}) => {
+    if (!item?.key) return;
     setExportBusy(true);
     try {
-      const { blob, filename } = await fetchFormsPdfBlob(item.key);
-      const url = URL.createObjectURL(blob);
-      setFormsDocViewer((prev) => {
-        if (prev.url) URL.revokeObjectURL(prev.url);
-        return { open: true, name: item.name, fileName: filename, url };
-      });
-    } catch (e) {
-      alert(e?.message || "Preview failed");
+      const { blob, filename } = await fetchFormsPdfBlob(item.key, { download, proposalId });
+      if (download) {
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = u;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(u);
+      } else {
+        const url = URL.createObjectURL(blob);
+        setFormsDocViewer((prev) => {
+          if (prev.url) URL.revokeObjectURL(prev.url);
+          return { open: true, name: item.name, fileName: filename, url };
+        });
+      }
     } finally {
       setExportBusy(false);
     }
   };
 
+  const confirmFormsProposalPicker = async () => {
+    const { item, mode, selectedId, generating } = formsProposalPicker;
+    if (!item || generating || selectedId == null) return;
+    setFormsProposalPicker((prev) => ({ ...prev, generating: true, error: "" }));
+    try {
+      await runFormsDocumentAction(item, {
+        download: mode === "download",
+        proposalId: selectedId,
+      });
+      setFormsProposalPicker({
+        open: false,
+        mode: null,
+        item: null,
+        selectedId: null,
+        generating: false,
+        error: "",
+      });
+    } catch (e) {
+      setFormsProposalPicker((prev) => ({
+        ...prev,
+        generating: false,
+        error: e?.message || (mode === "download" ? "Download failed" : "Preview failed"),
+      }));
+    }
+  };
+
+  const viewFormsDocument = async (item) => {
+    if (!item?.canPreview || exportBusy) return;
+    if (PRE_JOINING_FORMS_REQUIRING_PROPOSAL.has(item.key)) {
+      openFormsProposalPicker(item, "preview");
+      return;
+    }
+    try {
+      await runFormsDocumentAction(item, { download: false });
+    } catch (e) {
+      alert(e?.message || "Preview failed");
+    }
+  };
+
   const downloadFormsDocument = async (item) => {
     if (!item?.canDownload || exportBusy) return;
-    setExportBusy(true);
+    if (PRE_JOINING_FORMS_REQUIRING_PROPOSAL.has(item.key)) {
+      openFormsProposalPicker(item, "download");
+      return;
+    }
     try {
-      const { blob, filename } = await fetchFormsPdfBlob(item.key, { download: true });
-      const u = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = u;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(u);
+      await runFormsDocumentAction(item, { download: true });
     } catch (e) {
       alert(e?.message || "Download failed");
-    } finally {
-      setExportBusy(false);
     }
   };
 
@@ -4460,6 +4543,117 @@ const CandidateDetails = () => {
           onView={viewFormsDocument}
           onDownload={downloadFormsDocument}
         />
+      )}
+
+      {formsProposalPicker.open && (
+        <div
+          className="modal-overlay"
+          onClick={() => !formsProposalPicker.generating && closeFormsProposalPicker()}
+        >
+          <div
+            className="modal-content forms-proposal-picker-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>
+                Select Proposal
+                {formsProposalPicker.item?.name ? ` — ${formsProposalPicker.item.name}` : ""}
+              </h3>
+              <button
+                type="button"
+                className="close-btn"
+                disabled={formsProposalPicker.generating}
+                onClick={closeFormsProposalPicker}
+              >
+                &times;
+              </button>
+            </div>
+            <div className="modal-body">
+              <p className="forms-proposal-picker-hint">
+                Choose one Proposal for this Pre-Joining Form. The selected proposal supplies vessel,
+                joining schedule, and proposed rank where applicable.
+              </p>
+              {!Array.isArray(planings) || planings.length === 0 ? (
+                <div className="forms-proposal-empty">
+                  <p>No proposals found for this candidate.</p>
+                  <p className="text-muted small">
+                    Add a Proposal in the Proposal tab, then try Preview or Download again.
+                  </p>
+                </div>
+              ) : (
+                <ul className="forms-proposal-list" role="listbox" aria-label="Candidate proposals">
+                  {planings.map((row) => {
+                    const selected = String(formsProposalPicker.selectedId) === String(row.id);
+                    return (
+                      <li key={row.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          className={`forms-proposal-option${selected ? " is-selected" : ""}`}
+                          disabled={formsProposalPicker.generating}
+                          onClick={() =>
+                            setFormsProposalPicker((prev) => ({
+                              ...prev,
+                              selectedId: row.id,
+                              error: "",
+                            }))
+                          }
+                        >
+                          <span className="forms-proposal-option-main">
+                            <strong>Proposal #{row.id}</strong>
+                            <span>{row.vessel_name || "—"}</span>
+                          </span>
+                          <span className="forms-proposal-option-meta">
+                            <span>
+                              {row.proposal_date ? formatServiceDate(row.proposal_date) : "No date"}
+                            </span>
+                            <span>{proposalStatusLabel(row.proposal_status)}</span>
+                            <span>{row.rank_name ?? row.rank ?? "—"}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {formsProposalPicker.error ? (
+                <p className="forms-proposal-error" role="alert">
+                  {formsProposalPicker.error}
+                </p>
+              ) : null}
+              {formsProposalPicker.generating ? (
+                <p className="forms-proposal-loading">Generating document…</p>
+              ) : null}
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={formsProposalPicker.generating}
+                onClick={closeFormsProposalPicker}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={
+                  formsProposalPicker.generating ||
+                  formsProposalPicker.selectedId == null ||
+                  !planings.length
+                }
+                onClick={confirmFormsProposalPicker}
+              >
+                {formsProposalPicker.generating
+                  ? "Please wait…"
+                  : formsProposalPicker.mode === "download"
+                    ? "Continue & Download"
+                    : "Continue & Preview"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {aramcoPkgOpen && (
