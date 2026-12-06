@@ -480,8 +480,8 @@ const FORMS_TABS = [
 
 const FORMS_CATALOG = {
   cv_company_owner: [
-    { key: "magellan_mcm_cv", name: "Magellan (MCM CV Form)", canPreview: true, canDownload: true, status: "generated" },
-    { key: "aramco_cv", name: "Aramco (CV Form)", canPreview: false, canDownload: false, status: "unavailable" },
+    { key: "magellan_mcm_cv", name: "Magellan (MCM CV Form)", clientAction: "crew_application" },
+    { key: "aramco_cv", name: "Aramco (CV Form)", clientAction: "aramco_xlsx" },
   ],
   pre_joining_seafarers: [
     { key: "anti_bribery", name: "Anti Bribery Form", canPreview: true, canDownload: true, status: "generated" },
@@ -526,7 +526,7 @@ const FORMS_CATALOG = {
     { key: "sea_service_cop_iii5_engine", name: "Sea Service Letter for issuance of CoP III/5 (Engine)", canPreview: true, canDownload: true, status: "generated" },
   ],
   full_cv_package: [
-    { key: "standard_cv_package", name: "Standard CV Package Combined File for Client Proposal" },
+    { key: "standard_cv_package", name: "Standard CV Package Combined File for Client Proposal", clientAction: "cv_package" },
     { key: "aramco_cv_package", name: "ARAMCO CV Package Combined File" },
     { key: "adnoc_cv_package", name: "ADNOC CV Package Combined File" },
   ],
@@ -563,6 +563,17 @@ const PRE_JOINING_FORMS_REQUIRING_PROPOSAL = new Set(
 );
 
 function resolveFormsCatalogItem(item, registryByKey) {
+  // Rows handled by existing candidate export endpoints rather than the forms PDF registry.
+  if (item.clientAction) {
+    return {
+      key: item.key,
+      name: item.name,
+      status: "generated",
+      canPreview: false,
+      canDownload: true,
+      clientAction: item.clientAction,
+    };
+  }
   const reg = registryByKey?.[item.key];
   const status = reg
     ? reg.status === "implemented"
@@ -1404,6 +1415,18 @@ const CandidateDetails = () => {
 
   const downloadFormsDocument = async (item) => {
     if (!item?.canDownload || exportBusy) return;
+    if (item.clientAction === "crew_application") {
+      downloadCandidateExport("crew-application", "crew_application.pdf");
+      return;
+    }
+    if (item.clientAction === "aramco_xlsx") {
+      downloadCandidateExport("aramco-xlsx", "aramco.xlsx");
+      return;
+    }
+    if (item.clientAction === "cv_package") {
+      openAramcoCvPackage();
+      return;
+    }
     if (PRE_JOINING_FORMS_REQUIRING_PROPOSAL.has(item.key)) {
       openFormsProposalPicker(item, "download");
       return;
@@ -3207,43 +3230,7 @@ const CandidateDetails = () => {
                       className="export-dropdown-item"
                       onClick={() => downloadCandidateExport("check-list-cv", "crew_checklist.pdf")}
                     >
-                      Check List CV
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      className="export-dropdown-item"
-                      onClick={() => downloadCandidateExport("check-list-csv", "crew_checklist.csv")}
-                    >
-                      Check List CSV
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      className="export-dropdown-item"
-                      onClick={() => downloadCandidateExport("crew-application", "crew_application.pdf")}
-                    >
-                      Crew Application Form
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      className="export-dropdown-item"
-                      onClick={() => downloadCandidateExport("aramco-xlsx", "aramco.xlsx")}
-                    >
-                      Aramco
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      className="export-dropdown-item"
-                      onClick={() => openAramcoCvPackage()}
-                    >
-                      Aramco CV Package
+                      Aramco CV Checklist
                     </button>
                   </li>
                 </ul>,
