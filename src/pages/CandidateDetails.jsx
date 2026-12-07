@@ -3228,7 +3228,16 @@ const CandidateDetails = () => {
                     <button
                       type="button"
                       className="export-dropdown-item"
-                      onClick={() => downloadCandidateExport("check-list-cv", "crew_checklist.pdf")}
+                      onClick={() => {
+                        const first = String(candidateData?.given_name || "")
+                          .trim()
+                          .replace(/[\\/:*?"<>|]+/g, "")
+                          .replace(/\s+/g, " ");
+                        downloadCandidateExport(
+                          "check-list-cv",
+                          `ARAMCO CV FORM _ ${first || `Crew ${id}`}.pdf`,
+                        );
+                      }}
                     >
                       Aramco CV Checklist
                     </button>
