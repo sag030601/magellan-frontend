@@ -478,6 +478,61 @@ const FORMS_TABS = [
   { key: "email_templates", label: "Email Templates" },
 ];
 
+/** Options for "Reason of Sign Off" (External Service + Sign Off records). */
+const SIGN_OFF_REASON_OPTIONS = [
+  "Completion of Contract",
+  "Annual Leave",
+  "Mutual Agreement",
+  "Resignation",
+  "Personal Reasons",
+  "Family Emergency",
+  "Compassionate Grounds",
+  "Medical Grounds – Illness",
+  "Medical Grounds – Injury",
+  "Medically Unfit for Duty",
+  "Unsatisfactory Performance",
+  "Disciplinary Grounds",
+  "Misconduct",
+  "Termination of Employment",
+  "Owner / Client Request",
+  "Vessel Transfer",
+  "Promotion / Rank Change",
+  "Vessel Sale / Change of Management",
+  "Vessel Lay-Up / Dry Dock",
+  "Reduction in Manning",
+  "Visa / Immigration Issues",
+  "Certificate / Documentation Issues",
+  "Early Contract Termination",
+  "Training / Examination",
+  "Retirement",
+  "Death in Service",
+  "Other – Not Specified Reason.",
+];
+
+/** Sign-off reason dropdown; keeps a legacy free-text value selectable so old records still show it. */
+function SignOffReasonSelect({ value, onChange, name, disabled, required }) {
+  const current = value ?? "";
+  const isLegacy = current !== "" && !SIGN_OFF_REASON_OPTIONS.includes(current);
+  return (
+    <select
+      name={name}
+      className="form-control"
+      value={current}
+      disabled={disabled}
+      required={required}
+      onChange={onChange}
+    >
+      <option value="">Select reason</option>
+      {isLegacy && <option value={current}>{current}</option>}
+      {SIGN_OFF_REASON_OPTIONS.map((opt) => (
+        <option key={opt} value={opt}>
+          {opt}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 const FORMS_CATALOG = {
   cv_company_owner: [
     { key: "magellan_mcm_cv", name: "Magellan (MCM CV Form)", clientAction: "crew_application" },
@@ -5235,7 +5290,7 @@ const CandidateDetails = () => {
                     placeholder="Auto-calculated from sign on/off dates"
                   />
                 </div>
-                <div className="form-group"><label>Reason of Sign Off</label><input type="text" className="form-control" value={genericModal.form.reason_of_sign_off} disabled={genericModal.viewOnly} onChange={(e) => handleGenericFormChange("reason_of_sign_off", e.target.value)} /></div>
+                <div className="form-group"><label>Reason of Sign Off</label><SignOffReasonSelect value={genericModal.form.reason_of_sign_off} disabled={genericModal.viewOnly} onChange={(e) => handleGenericFormChange("reason_of_sign_off", e.target.value)} /></div>
                 <div className="form-group">
                   <label>Aramco Sailing</label>
                   <select
@@ -6207,10 +6262,8 @@ const CandidateDetails = () => {
 
                   <div className="form-group col-span-3">
                     <label>Sign Off Reason</label>
-                    <input
-                      type="text"
+                    <SignOffReasonSelect
                       name="sign_off_reason"
-                      className="form-control"
                       value={postSignOffRecordForm.sign_off_reason}
                       onChange={handlePostSignOffRecordInputChange}
                       required
