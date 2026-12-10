@@ -17,6 +17,7 @@ import {
   uploadErrorMessage,
 } from "../lib/uploadLimits";
 import { candidateDetailsBackTarget } from "../lib/candidateDetailsBack";
+import { SIGN_OFF_REASON_OPTIONS } from "../lib/signOffReasons";
 import "./CandidateDetails.css";
 
 /** Passport / CDC / Visa / STCW rows in `seafarers_docs` — STCW tab lists all other document types */
@@ -476,37 +477,6 @@ const FORMS_TABS = [
   { key: "full_cv_package", label: "Full CV Package Download", note: "One File" },
   { key: "document_checklists", label: "Document Checklists" },
   { key: "email_templates", label: "Email Templates" },
-];
-
-/** Options for "Reason of Sign Off" (External Service + Sign Off records). */
-const SIGN_OFF_REASON_OPTIONS = [
-  "Completion of Contract",
-  "Annual Leave",
-  "Mutual Agreement",
-  "Resignation",
-  "Personal Reasons",
-  "Family Emergency",
-  "Compassionate Grounds",
-  "Medical Grounds – Illness",
-  "Medical Grounds – Injury",
-  "Medically Unfit for Duty",
-  "Unsatisfactory Performance",
-  "Disciplinary Grounds",
-  "Misconduct",
-  "Termination of Employment",
-  "Owner / Client Request",
-  "Vessel Transfer",
-  "Promotion / Rank Change",
-  "Vessel Sale / Change of Management",
-  "Vessel Lay-Up / Dry Dock",
-  "Reduction in Manning",
-  "Visa / Immigration Issues",
-  "Certificate / Documentation Issues",
-  "Early Contract Termination",
-  "Training / Examination",
-  "Retirement",
-  "Death in Service",
-  "Other – Not Specified Reason.",
 ];
 
 /** Sign-off reason dropdown; keeps a legacy free-text value selectable so old records still show it. */

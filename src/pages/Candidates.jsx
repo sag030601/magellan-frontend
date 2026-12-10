@@ -7,6 +7,7 @@ import { isAssignedPrincipalUser } from "../lib/principalUser";
 import { fmtAuditUserName } from "../lib/auditDisplay";
 import { pickDocumentFile } from "../lib/uploadLimits";
 import { readListFilterMemory, writeListFilterMemory, clearListFilterMemory } from "../lib/listFilterMemory";
+import { SIGN_OFF_REASON_OPTIONS } from "../lib/signOffReasons";
 import "./Candidates.css";
 
 const API = import.meta.env.VITE_API_URL || "";
@@ -22,7 +23,7 @@ const EMPTY_FILTERS = {
   cdc_number: "", indos_number: "", contact_no: "", email: "", vessel_type: "",
   license_authority: "", engine_make: "", availability_status: "",
   availability_from: "", availability_to: "", USAvisa_status: "",
-  aramco_charter: "", candidate_id: "",
+  aramco_charter: "", candidate_id: "", sign_off_reason: "",
 };
 
 const EMPTY_ADD_FORM = {
@@ -897,6 +898,20 @@ export default function Candidates() {
             {sf("license_authority", "License Authority", "Select License Authority", opts.countries)}
             {sf("engine_make", "Engine Make/Type", "Select Engine Make/Type", opts.engineMakes)}
             {sf("availability_status", "Availability Status", "Select Availability Status", opts.availabilityStatus)}
+            <div className={FIELD_WRAP}>
+              <label>Sign Off Reason</label>
+              <select
+                className={INPUT_CLS}
+                value={filters.sign_off_reason}
+                onChange={(e) => setField("sign_off_reason", e.target.value)}
+                title="Matches the latest Sign Off record or the latest External Service record"
+              >
+                <option value="">Any</option>
+                {SIGN_OFF_REASON_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            </div>
             {inf("availability_from", "Availability From", "Availability From", "date")}
             {inf("availability_to", "Availability To", "Availability To", "date")}
             {sf("USAvisa_status", "USA Visa Status", "Select USA Visa Status", opts.usaVisaStatus)}
