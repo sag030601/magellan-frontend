@@ -237,7 +237,7 @@ export default function Users() {
                     ))}
                   </select>
                   <p className="text-xs mt-1 mb-0" style={{ color: "var(--text-tertiary)" }}>
-                    With a Principal, this user only sees candidates currently on board one of that Principal&apos;s vessels.
+                    With a Principal, this user only sees candidates who are on, have sailed on, or are planned for one of that Principal&apos;s vessels, and only the sign-on, sign-off, sea service and planning records for those vessels.
                   </p>
                 </div>
               )}
