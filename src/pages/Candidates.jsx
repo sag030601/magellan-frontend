@@ -1010,7 +1010,18 @@ export default function Candidates() {
                     <td className="candidates-col-date">{fmtDate(c.followup_date)}</td>
                     <td className="candidates-col-mid candidates-col-contact candidates-cell-wrap font-medium tabular-nums">{c.contact_no_1 || c.contact1 || "\u2014"}</td>
                     <td className="candidates-col-mid candidates-col-vtype candidates-cell-wrap uppercase">{c.vessel_type_name || "\u2014"}</td>
-                    <td className="candidates-col-name candidates-col-vessel candidates-cell-wrap uppercase">{c.vessel_name || "\u2014"}</td>
+                    <td
+                      className="candidates-col-name candidates-col-vessel candidates-cell-wrap uppercase"
+                      title={c.vessel_name ? undefined : c.planned_vessel_name ? `Planned (future sign-on): ${c.planned_vessel_name}` : undefined}
+                    >
+                      {c.vessel_name ? (
+                        c.vessel_name
+                      ) : c.planned_vessel_name ? (
+                        <span className="candidates-vessel-planned">Planned: {c.planned_vessel_name}</span>
+                      ) : (
+                        "\u2014"
+                      )}
+                    </td>
                     <RemarksCell c={c} onView={handleView} />
                     <td className="candidates-col-action">
                       <div className="action-icons-toolbar candidates-action-cell">
