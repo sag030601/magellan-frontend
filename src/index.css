@@ -908,6 +908,12 @@ select.form-control { cursor: pointer; }
   border-color: #fca5a5;
 }
 
+.status-badge--planned {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fb923c;
+}
+
 .status-badge--neutral {
   background: #e2e8f0;
   color: #334155;

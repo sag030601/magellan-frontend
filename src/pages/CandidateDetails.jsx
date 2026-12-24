@@ -8,6 +8,7 @@ import RecordAuditPopover from "../components/RecordAuditPopover";
 import SignOnDocumentsGrid from "../components/SignOnDocumentsGrid";
 import { licenceDocumentUrl } from "../lib/documentUrl";
 import { emptySignOnPendingFiles, signOnCategoryLabel } from "../lib/signOnDocumentCategories";
+import { availabilityStatusTone } from "../lib/availabilityStatusTone";
 import { isAssignedPrincipalUser } from "../lib/principalUser";
 import {
   MAX_REQUEST_UPLOAD_MB,
@@ -684,20 +685,6 @@ function calcInclusivePeriod(signOn, signOff) {
   const dayMs = 86400000;
   const days = Math.floor((b.getTime() - a.getTime()) / dayMs) + 1;
   return `${days} days`;
-}
-
-function isOnBoardWithUsStatus(status) {
-  const s = String(status || "").toLowerCase().replace(/-/g, " ");
-  return s.includes("onboard") || s.includes("on board");
-}
-
-function availabilityTone(status) {
-  const s = String(status || "").toLowerCase();
-  if (!s || s === "n/a") return "status-badge--neutral";
-  if (isOnBoardWithUsStatus(status)) return "status-badge--info";
-  if (s.includes("leave") || s.includes("off")) return "status-badge--warn";
-  if (s.includes("unavailable") || s.includes("hold") || s.includes("inactive")) return "status-badge--danger";
-  return "status-badge--ok";
 }
 
 /** Aligns with list column `availability_status_name` and GET /api/candidates/:id enrich. */
@@ -2365,8 +2352,11 @@ const CandidateDetails = () => {
   }, [postSignOnDocs]);
 
   const isAdmin = user?.role === "admin";
-  // A user assigned to a Principal has view-only access to candidate details (also enforced by the API).
-  const readOnly = isAssignedPrincipalUser(user);
+  // A user assigned to a Principal (also enforced by the API): may edit wherever an admin can edit,
+  // may add only Sign On / Sign Off records, may delete nothing, and has no Forms & Letters or downloads.
+  const isPrincipalUser = isAssignedPrincipalUser(user);
+  const readOnly = isPrincipalUser; // hides Add (except Sign On / Sign Off) and Delete
+  const canEditRecords = isAdmin || isPrincipalUser;
   const editable = (handler) => (readOnly ? undefined : handler);
   const canAddSignOffRecord = signOffAddEligible || isAdmin;
 
@@ -2398,7 +2388,7 @@ const CandidateDetails = () => {
   };
 
   const openRemarkModal = (row = null) => {
-    if (row?.id != null && !isAdmin) {
+    if (row?.id != null && !canEditRecords) {
       alert("Only admins can edit communication notes.");
       return;
     }
@@ -2421,7 +2411,7 @@ const CandidateDetails = () => {
       alert("Remark is required.");
       return;
     }
-    if (remarkModal.editingId && !isAdmin) {
+    if (remarkModal.editingId && !canEditRecords) {
       alert("Only admins can edit communication notes.");
       return;
     }
@@ -2511,7 +2501,7 @@ const CandidateDetails = () => {
   };
 
   const openEditPostSignOnRecordModal = (row) => {
-    if (!isAdmin) {
+    if (!canEditRecords) {
       alert("Only admins can edit sign-on records.");
       return;
     }
@@ -2543,7 +2533,7 @@ const CandidateDetails = () => {
     e.preventDefault();
     if (!id) return;
     const isEdit = postSignOnRecordEditingId != null;
-    if (isEdit && !isAdmin) {
+    if (isEdit && !canEditRecords) {
       alert("Only admins can edit sign-on records.");
       return;
     }
@@ -2704,7 +2694,7 @@ const CandidateDetails = () => {
   };
 
   const openEditPostSignOffRecordModal = (row) => {
-    if (!isAdmin) {
+    if (!canEditRecords) {
       alert("Only admins can edit sign-off records.");
       return;
     }
@@ -2736,7 +2726,7 @@ const CandidateDetails = () => {
     e.preventDefault();
     if (!id) return;
     const isEdit = postSignOffRecordEditingId != null;
-    if (isEdit && !isAdmin) {
+    if (isEdit && !canEditRecords) {
       alert("Only admins can edit sign-off records.");
       return;
     }
@@ -2858,7 +2848,7 @@ const CandidateDetails = () => {
   // Submit basic details form
   const handleBasicDetailsSubmit = async (e) => {
     e.preventDefault();
-    if (!isAdmin || !personalInfoEditingRef.current) return;
+    if (!canEditRecords || !personalInfoEditingRef.current) return;
     const passportExpiryErr = requireCompleteDate(formData.passport_expiry_date, "Passport expiry date");
     if (passportExpiryErr) {
       alert(passportExpiryErr);
@@ -2949,7 +2939,7 @@ const CandidateDetails = () => {
   };
 
   const startPersonalInfoEdit = () => {
-    if (!isAdmin) return;
+    if (!canEditRecords) return;
     setPersonalInfoSnapshot({ ...formData });
     personalInfoEditingRef.current = true;
     setPersonalInfoEditing(true);
@@ -3151,7 +3141,7 @@ const CandidateDetails = () => {
                   );
                   if (label) {
                     return (
-                      <span className={`status-badge-pill status-badge-pill--prominent ${availabilityTone(label)}`}>
+                      <span className={`status-badge-pill status-badge-pill--prominent ${availabilityStatusTone(label, { emptyTone: "status-badge--neutral" })}`}>
                         ● {label}
                       </span>
                     );
@@ -3222,6 +3212,7 @@ const CandidateDetails = () => {
             </div>
           </div>
 
+          {!isPrincipalUser && (
           <div className="summary-export-row">
             <div className="export-dropdown-wrap" ref={exportMenuRef}>
               <button
@@ -3271,6 +3262,7 @@ const CandidateDetails = () => {
                 document.body,
               )}
           </div>
+          )}
         </div>
       </div>
 
@@ -3387,6 +3379,7 @@ const CandidateDetails = () => {
               Communication
             </button>
           </li>
+          {!isPrincipalUser && (
           <li className="nav-item">
             <button
               type="button"
@@ -3398,6 +3391,7 @@ const CandidateDetails = () => {
               Forms & Letters
             </button>
           </li>
+          )}
         </ul>
       </div>
 
@@ -3457,7 +3451,7 @@ const CandidateDetails = () => {
               masterSearchOpts={masterSearchOpts}
               editing={personalInfoEditing}
               saving={personalInfoSaving}
-              canEdit={isAdmin}
+              canEdit={canEditRecords}
               onStartEdit={startPersonalInfoEdit}
               onCancelEdit={cancelPersonalInfoEdit}
             />
@@ -3468,7 +3462,7 @@ const CandidateDetails = () => {
               formData={formData}
               candidateData={candidateData}
               countries={countries}
-              onAddEdit={editable(() => setShowAddressModal(true))}
+              onAddEdit={(() => setShowAddressModal(true))}
             />
           )}
 
@@ -3481,7 +3475,7 @@ const CandidateDetails = () => {
                 setNokEditing(null);
                 setShowNokModal(true);
               })}
-              onEdit={editable((nok) => {
+              onEdit={((nok) => {
                 setNokEditing(nok);
                 setShowNokModal(true);
               })}
@@ -3493,7 +3487,7 @@ const CandidateDetails = () => {
             <AdditionalInfoSection
               additionalInfo={additionalInfo}
               candidateData={candidateData}
-              onEdit={editable(() => {
+              onEdit={(() => {
                 setAdditionalInfo({
                   height: candidateData?.height || "",
                   weight: candidateData?.weight || "",
@@ -3605,7 +3599,7 @@ const CandidateDetails = () => {
               seafarersDocs={seafarersDocs}
               onAddNew={editable(() => openSeafarersModal({ fixedType: "Passport" }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "seafarers"))}
-              onEdit={editable((doc) => openSeafarersModal({ editingDoc: doc, fixedType: "Passport" }))}
+              onEdit={((doc) => openSeafarersModal({ editingDoc: doc, fixedType: "Passport" }))}
             />
           )}
 
@@ -3615,7 +3609,7 @@ const CandidateDetails = () => {
               seafarersDocs={seafarersDocs}
               onAddNew={editable(() => openSeafarersModal({ fixedType: "Seaman Book" }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "seafarers"))}
-              onEdit={editable((doc) => openSeafarersModal({ editingDoc: doc, fixedType: "Seaman Book" }))}
+              onEdit={((doc) => openSeafarersModal({ editingDoc: doc, fixedType: "Seaman Book" }))}
             />
           )}
 
@@ -3625,7 +3619,7 @@ const CandidateDetails = () => {
               licenses={licenses}
               onAddNew={editable(() => setLicenseModal({ open: true, editingDoc: null }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "license"))}
-              onEdit={editable((doc) => setLicenseModal({ open: true, editingDoc: doc }))}
+              onEdit={((doc) => setLicenseModal({ open: true, editingDoc: doc }))}
             />
           )}
 
@@ -3635,7 +3629,7 @@ const CandidateDetails = () => {
               seafarersDocs={seafarersDocs}
               onAddNew={editable(() => openSeafarersModal({ pickType: true }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "seafarers"))}
-              onEdit={editable((doc) => openSeafarersModal({ editingDoc: doc, pickType: true }))}
+              onEdit={((doc) => openSeafarersModal({ editingDoc: doc, pickType: true }))}
             />
           )}
 
@@ -3646,7 +3640,7 @@ const CandidateDetails = () => {
               seafarersDocs={seafarersDocs}
               onAddNew={editable(() => openSeafarersModal({ fixedType: "VISA Copy" }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "seafarers"))}
-              onEdit={editable((doc) => openSeafarersModal({ editingDoc: doc, fixedType: "VISA Copy" }))}
+              onEdit={((doc) => openSeafarersModal({ editingDoc: doc, fixedType: "VISA Copy" }))}
             />
           )}
 
@@ -3656,7 +3650,7 @@ const CandidateDetails = () => {
               edDocs={educationalDocuments}
               onAddNew={editable(() => setEducationModal({ open: true, editingDoc: null }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "education"))}
-              onEdit={editable((doc) => setEducationModal({ open: true, editingDoc: doc }))}
+              onEdit={((doc) => setEducationModal({ open: true, editingDoc: doc }))}
             />
           )}
 
@@ -3666,7 +3660,7 @@ const CandidateDetails = () => {
               edDocs={verificationDocuments}
               onAddNew={editable(() => setVerificationModal({ open: true, editingDoc: null }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "verification"))}
-              onEdit={editable((doc) => setVerificationModal({ open: true, editingDoc: doc }))}
+              onEdit={((doc) => setVerificationModal({ open: true, editingDoc: doc }))}
             />
           )}
 
@@ -3676,7 +3670,7 @@ const CandidateDetails = () => {
               dceDocs={dceDocs}
               onAddNew={editable(() => setAuxCertModal({ open: true, variant: "dce", editingDoc: null }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "dce"))}
-              onEdit={editable((doc) => setAuxCertModal({ open: true, variant: "dce", editingDoc: doc }))}
+              onEdit={((doc) => setAuxCertModal({ open: true, variant: "dce", editingDoc: doc }))}
             />
           )}
 
@@ -3686,7 +3680,7 @@ const CandidateDetails = () => {
               valueCourses={valueCourses}
               onAddNew={editable(() => setAuxCertModal({ open: true, variant: "value", editingDoc: null }))}
               onDelete={editable((docId) => handleDeleteDocument(docId, "value_course"))}
-              onEdit={editable((doc) => setAuxCertModal({ open: true, variant: "value", editingDoc: doc }))}
+              onEdit={((doc) => setAuxCertModal({ open: true, variant: "value", editingDoc: doc }))}
             />
           )}
         </div>
@@ -3764,13 +3758,9 @@ const CandidateDetails = () => {
                         </td>
                         <td className="action-cell-with-audit">
                           <ActionToolbar record={row}>
-                            {readOnly ? (
-                              <button type="button" className="action-icon-btn action-icon-edit" title="View" onClick={() => openGenericModal("services", row, { viewOnly: true })}><i className="fas fa-eye" /></button>
-                            ) : (
-                              <>
                                 <button type="button" className="action-icon-btn action-icon-edit" title="Edit" onClick={() => openGenericModal("services", row)}><i className="fas fa-pen" /></button>
+                            {!readOnly && (
                                 <button type="button" className="action-icon-btn action-icon-delete" title="Delete" onClick={() => handleGenericDelete("services", row.id)}><i className="fas fa-trash" /></button>
-                              </>
                             )}
                           </ActionToolbar>
                         </td>
@@ -3861,11 +3851,9 @@ const CandidateDetails = () => {
                         </td>
                         <td className="action-cell-with-audit">
                           <ActionToolbar record={row}>
-                            {!readOnly && (
-                              <>
                                 <button type="button" className="action-icon-btn action-icon-edit" title="Edit" onClick={() => openGenericModal("proposal", row)}><i className="fas fa-pen" /></button>
+                            {!readOnly && (
                                 <button type="button" className="action-icon-btn action-icon-delete" title="Delete" onClick={() => handleGenericDelete("proposal", row.id)}><i className="fas fa-trash" /></button>
-                              </>
                             )}
                           </ActionToolbar>
                         </td>
@@ -3948,11 +3936,9 @@ const CandidateDetails = () => {
                         </td>
                         <td className="action-cell-with-audit">
                           <ActionToolbar record={row}>
-                            {!readOnly && (
-                              <>
                                 <button type="button" className="action-icon-btn action-icon-edit" title="Edit" onClick={() => openGenericModal("medicals", row)}><i className="fas fa-pen" /></button>
+                            {!readOnly && (
                                 <button type="button" className="action-icon-btn action-icon-delete" title="Delete" onClick={() => handleGenericDelete("medicals", row.id)}><i className="fas fa-trash" /></button>
-                              </>
                             )}
                           </ActionToolbar>
                         </td>
@@ -4038,11 +4024,9 @@ const CandidateDetails = () => {
                         </td>
                         <td className="action-cell-with-audit">
                           <ActionToolbar record={row}>
-                            {!readOnly && (
-                              <>
                                 <button type="button" className="action-icon-btn action-icon-edit" title="Edit" onClick={() => openGenericModal("flagstate", row)}><i className="fas fa-pen" /></button>
+                            {!readOnly && (
                                 <button type="button" className="action-icon-btn action-icon-delete" title="Delete" onClick={() => handleGenericDelete("flagstate", row.id)}><i className="fas fa-trash" /></button>
-                              </>
                             )}
                           </ActionToolbar>
                         </td>
@@ -4120,11 +4104,9 @@ const CandidateDetails = () => {
                         </td>
                         <td className="action-cell-with-audit">
                           <ActionToolbar record={row}>
-                            {!readOnly && (
-                              <>
                                 <button type="button" className="action-icon-btn action-icon-edit" title="Edit" onClick={() => openGenericModal("prejoining", row)}><i className="fas fa-pen" /></button>
+                            {!readOnly && (
                                 <button type="button" className="action-icon-btn action-icon-delete" title="Delete" onClick={() => handleGenericDelete("prejoining", row.id)}><i className="fas fa-trash" /></button>
-                              </>
                             )}
                           </ActionToolbar>
                         </td>
@@ -4158,7 +4140,7 @@ const CandidateDetails = () => {
           <div className="tab-content-section">
             <div className="section-header-row">
               <h6 className="tab-section-title">Sign on documents</h6>
-              {!readOnly && (
+              {(
                 <button
                   type="button"
                   className="btn btn-sm btn-info"
@@ -4239,7 +4221,7 @@ const CandidateDetails = () => {
                         </td>
                         <td className="action-cell-with-audit">
                           <ActionToolbar record={row}>
-                            {isAdmin && (
+                            {canEditRecords && (
                               <button type="button" className="action-icon-btn action-icon-edit" title="Edit" onClick={() => openEditPostSignOnRecordModal(row)}><i className="fas fa-pen" /></button>
                             )}
                             <button type="button" className="action-icon-btn action-icon-docs" title="Legacy sign-on document files" onClick={() => openSignOnDocModal(row.id)}><i className="fas fa-file-alt" /></button>
@@ -4279,7 +4261,7 @@ const CandidateDetails = () => {
           <div className="tab-content-section">
             <div className="section-header-row">
               <h6 className="tab-section-title">Sign off documents</h6>
-              {!readOnly && (
+              {(
                 <button
                   type="button"
                   className="btn btn-sm btn-info"
@@ -4295,7 +4277,7 @@ const CandidateDetails = () => {
                 </button>
               )}
             </div>
-            {!signOffAddEligible && !isAdmin && !readOnly && (
+            {!signOffAddEligible && !isAdmin && (
               <p className="small text-muted mb-2">
                 Add sign-off is available once a Sign On record has a due sign-off date on or before today.
               </p>
@@ -4373,10 +4355,10 @@ const CandidateDetails = () => {
                         </td>
                         <td className="action-cell-with-audit">
                           <ActionToolbar record={row}>
-                            {isAdmin ? (
+                            {canEditRecords ? (
                               <>
                                 <button type="button" className="action-icon-btn action-icon-edit" title="Edit" onClick={() => openEditPostSignOffRecordModal(row)}><i className="fas fa-pen" /></button>
-                                <button type="button" className="action-icon-btn action-icon-delete" title="Delete" onClick={() => handleDeletePostSignOffRecord(row.id)}><i className="fas fa-trash" /></button>
+                                {isAdmin && <button type="button" className="action-icon-btn action-icon-delete" title="Delete" onClick={() => handleDeletePostSignOffRecord(row.id)}><i className="fas fa-trash" /></button>}
                               </>
                             ) : (
                               <span className="text-muted small">—</span>
@@ -4450,9 +4432,8 @@ const CandidateDetails = () => {
                 className="form-control remarks-followup-input"
                 value={formatDateForInput(formData.followup_date)}
                 onChange={(e) => setFormData((prev) => ({ ...prev, followup_date: e.target.value }))}
-                disabled={readOnly}
               />
-              {!readOnly && (
+              {(
                 <button type="button" className="btn btn-sm btn-primary" onClick={handleSaveFollowupDate}>
                   Save
                 </button>
@@ -4487,7 +4468,7 @@ const CandidateDetails = () => {
                                 <i className="fas fa-paperclip" aria-hidden="true" /> Attachment
                               </a>
                             ) : null}
-                            {isAdmin ? (
+                            {canEditRecords ? (
                               <>
                                 <button
                                   type="button"
@@ -4497,7 +4478,8 @@ const CandidateDetails = () => {
                                 >
                                   <i className="fas fa-pen" />
                                 </button>
-                                <button
+                                {isAdmin && (
+<button
                                   type="button"
                                   className="action-icon-btn action-icon-delete"
                                   title="Delete"
@@ -4505,6 +4487,7 @@ const CandidateDetails = () => {
                                 >
                                   <i className="fas fa-trash" />
                                 </button>
+)}
                               </>
                             ) : (
                               <span
@@ -4555,7 +4538,7 @@ const CandidateDetails = () => {
         </div>
       )}
 
-      {activeMainTab === "download_generate_forms" && (
+      {activeMainTab === "download_generate_forms" && !isPrincipalUser && (
         <FormsLettersPanel
           activeTab={activeFormsTab}
           onTabChange={setActiveFormsTab}
@@ -5762,7 +5745,7 @@ const CandidateDetails = () => {
                 {signOnDocError && (
                   <div className="alert alert-danger py-2 small mb-2" role="alert">{signOnDocError}</div>
                 )}
-                {!readOnly && (
+                {(
                   <div className="small" style={{ color: "var(--text-secondary)", fontWeight: 600 }}>
                     Document Uploads (max 20 MB each). Choosing a file uploads it immediately; each category can hold several files.
                   </div>
@@ -5771,21 +5754,21 @@ const CandidateDetails = () => {
                   documents={signOnDocList}
                   loading={signOnDocLoading && signOnDocList.length === 0}
                   busyKey={signOnDocBusyKey}
-                  onAddFile={editable(handleSignOnDocAddFile)}
-                  onReplace={editable(handleSignOnDocReplace)}
+                  onAddFile={handleSignOnDocAddFile}
+                  onReplace={handleSignOnDocReplace}
                   onDelete={editable(handleDeleteSignOnDocument)}
                 />
               </div>
               <div className="modal-footer">
                 {isAdmin && signOnDocModalRecord && (
-                  <>
-                    <button type="button" className="btn btn-sm btn-outline-danger" style={{ marginRight: "auto" }} onClick={() => deleteSignOnRecordFromModal(signOnDocModalRecord.id, closeSignOnDocModal)}>
+                  <button type="button" className="btn btn-sm btn-outline-danger" style={{ marginRight: "auto" }} onClick={() => deleteSignOnRecordFromModal(signOnDocModalRecord.id, closeSignOnDocModal)}>
                       <i className="fas fa-trash" /> Delete Sign-On Record
                     </button>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={editSignOnRecordFromDocModal}>
+                )}
+                {canEditRecords && signOnDocModalRecord && (
+                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={editSignOnRecordFromDocModal}>
                       <i className="fas fa-pen" /> Edit Sign-On Record
                     </button>
-                  </>
                 )}
                 <button type="button" className="btn btn-sm btn-secondary" onClick={closeSignOnDocModal}>
                   Close

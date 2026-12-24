@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { availabilityStatusTone } from "../lib/availabilityStatusTone";
 import { isAssignedPrincipalUser } from "../lib/principalUser";
 import { fmtAuditUserName } from "../lib/auditDisplay";
 import { pickDocumentFile } from "../lib/uploadLimits";
@@ -204,19 +205,6 @@ function RemarksCell({ c, onView }) {
 const fullName = (c) => [c.given_name, c.middle_name, c.surname].filter(Boolean).join(" ").trim() || "—";
 const displayNat = (c) => { const n = c.nationality_name ?? c.nationality; return n && String(n).trim() ? String(n).trim() : "—"; };
 const csvCell = (s) => { const t = String(s ?? ""); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-
-function isOnBoardWithUsStatus(status) {
-  const s = String(status || "").toLowerCase().replace(/-/g, " ");
-  return s.includes("onboard") || s.includes("on board");
-}
-
-function statusTone(status) {
-  const s = String(status || "").toLowerCase();
-  if (isOnBoardWithUsStatus(status)) return "status-badge--info";
-  if (s.includes("leave") || s.includes("off")) return "status-badge--warn";
-  if (s.includes("unavailable") || s.includes("hold") || s.includes("inactive")) return "status-badge--danger";
-  return "status-badge--ok";
-}
 
 function cvUrl(c) {
   const raw = c?.cv_upload_path ?? c?.cv_path ?? c?.cv ?? "";
@@ -996,7 +984,7 @@ export default function Candidates() {
                     <td className="candidates-col-name candidates-col-person candidates-cell-wrap uppercase font-semibold">{fullName(c)}</td>
                     <td className="candidates-col-status uppercase" title={cellTitle(c.availability_status_name)}>
                       {c.availability_status_name ? (
-                        <span className={`status-badge-pill ${statusTone(c.availability_status_name)}`}>
+                        <span className={`status-badge-pill ${availabilityStatusTone(c.availability_status_name)}`}>
                           {c.availability_status_name}
                         </span>
                       ) : "\u2014"}
